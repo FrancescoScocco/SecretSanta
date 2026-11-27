@@ -1,2 +1,4 @@
-// Public configuration only. Never use a service_role or sb_secret_ key.
-export const config = { url: '', key: '' };
+export const config = {
+    url: 'https://cwuauaqthwfkagegfjkm.supabase.co',
+    key: 'sb_publishable_eBH0IH4Kdn4buJQNA10lYw_DRrMhAD1'
+};
