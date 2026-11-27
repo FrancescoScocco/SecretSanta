@@ -96,3 +96,4 @@ Scelte: frontend nativo anziché React/TypeScript/Vite (zero pacchetti da instal
 
 Verifiche effettuate nell'ambiente di generazione: build statica riuscita, controllo sintattico JavaScript e 8 test Node superati. Le prove browser sono state bloccate dalle restrizioni di navigazione dell'ambiente; non è stato possibile eseguire SQL su Supabase reale. Esegui quindi i controlli di integrazione descritti sopra prima dell'uso.
 # SecretSanta
+# SecretSanta
