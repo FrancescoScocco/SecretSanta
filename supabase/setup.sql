@@ -138,6 +138,12 @@ declare g public.ss_groups:=public.ss_lock(p_code); m public.ss_members:=public.
 create function public.ss_recovery_key(p_code text) returns text language plpgsql security definer set search_path='' as $$
 declare g public.ss_groups:=public.ss_lock(p_code); m public.ss_members:=public.ss_me(g.id); k text:=encode(extensions.gen_random_bytes(24),'hex'); begin
  update public.ss_members set recovery_hash=extensions.digest(k,'sha256') where id=m.id; return k; end $$;
+create function public.ss_host_recovery_key(p_code text,p_member uuid) returns text language plpgsql security definer set search_path='' as $$
+declare g public.ss_groups:=public.ss_lock(p_code); m public.ss_members:=public.ss_me(g.id); target public.ss_members; k text:=encode(extensions.gen_random_bytes(24),'hex'); begin
+ if not m.is_host then raise exception 'Solo l’organizzatore può generare i codici degli amici.'; end if;
+ select * into target from public.ss_members where group_id=g.id and id=p_member;
+ if not found then raise exception 'Partecipante non trovato.'; end if;
+ update public.ss_members set recovery_hash=extensions.digest(k,'sha256') where id=target.id; return k; end $$;
 create function public.ss_recover(p_code text,p_key text) returns void language plpgsql security definer set search_path='' as $$
 declare u uuid:=public.ss_uid(); g public.ss_groups:=public.ss_lock(p_code); target uuid; begin
  if p_key is null or p_key !~ '^[a-f0-9]{48}$' then raise exception 'Codice personale non valido.'; end if;
@@ -149,7 +155,7 @@ declare u uuid:=public.ss_uid(); g public.ss_groups:=public.ss_lock(p_code); tar
 do $$ declare f record; begin
  for f in select p.oid::regprocedure as signature,p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'ss\_%' escape '\' loop
   execute format('revoke all on function %s from public, anon, authenticated',f.signature);
-  if f.proname=any(array['ss_create','ss_join','ss_list','ss_view','ss_profile','ss_settings','ss_remove','ss_exclude','ss_draw','ss_reveal','ss_recovery_key','ss_recover']) then execute format('grant execute on function %s to authenticated',f.signature); end if;
+  if f.proname=any(array['ss_create','ss_join','ss_list','ss_view','ss_profile','ss_settings','ss_remove','ss_exclude','ss_draw','ss_reveal','ss_recovery_key','ss_host_recovery_key','ss_recover']) then execute format('grant execute on function %s to authenticated',f.signature); end if;
  end loop;
 end $$;
 commit;

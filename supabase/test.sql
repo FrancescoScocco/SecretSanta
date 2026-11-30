@@ -1,6 +1,6 @@
 -- Optional integration test: run AFTER setup.sql in SQL Editor. All data rolls back.
 begin;
-do $$ declare c text; g uuid; u1 uuid:=gen_random_uuid(); u2 uuid:=gen_random_uuid(); u3 uuid:=gen_random_uuid(); u4 uuid:=gen_random_uuid(); r jsonb; k text; bad boolean; begin
+do $$ declare c text; g uuid; u1 uuid:=gen_random_uuid(); u2 uuid:=gen_random_uuid(); u3 uuid:=gen_random_uuid(); u4 uuid:=gen_random_uuid(); r jsonb; k text; hk text; mid uuid; bad boolean; begin
  perform set_config('request.jwt.claim.sub',u1::text,true);
  c:=public.ss_create('TEST',20,current_date,'','','','Anna','🎅')->>'code';
  select id into g from public.ss_groups where code=c;
@@ -14,6 +14,12 @@ do $$ declare c text; g uuid; u1 uuid:=gen_random_uuid(); u2 uuid:=gen_random_uu
  r:=public.ss_reveal(c); if r->>'name'='Anna' or not (r->>'first')::boolean then raise exception 'Bad reveal'; end if;
  r:=public.ss_reveal(c); if (r->>'first')::boolean then raise exception 'Repeat first flag'; end if;
  k:=public.ss_recovery_key(c);
+ select id into mid from public.ss_members where group_id=g and name='Bruno';
+ perform set_config('request.jwt.claim.sub',u2::text,true);
+ bad:=false; begin perform public.ss_host_recovery_key(c,mid); exception when others then bad:=true; end; if not bad then raise exception 'Non-host host_recovery_key'; end if;
+ perform set_config('request.jwt.claim.sub',u1::text,true);
+ hk:=public.ss_host_recovery_key(c,mid);
+ if hk is null or length(hk)<>48 then raise exception 'Bad host recovery key'; end if;
  perform set_config('request.jwt.claim.sub',u4::text,true);
  if (public.ss_view(c)->>'joined')::boolean then raise exception 'Outsider joined'; end if;
  bad:=false; begin perform public.ss_reveal(c); exception when others then bad:=true; end; if not bad then raise exception 'Outsider reveal succeeded'; end if;
